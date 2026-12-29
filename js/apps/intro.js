@@ -3,14 +3,17 @@
 import { C } from '../screen.js';
 
 const NAME = 'Plantin-Carrenard, Côme';
-// what the hands do to turn the name into the address
+// What the hands do to turn the name into the address: the name is typed in insert
+// mode, then fixed with editor commands. Each kind of command has its own sound.
 const EDITS = [
-  ['pause', 0.9],
-  ['bs'], ['left'], ['bs'], ['type', 'o'], ['left'], ['bs'], ['type', 'c'], ['left'], ['bs'], ['bs'], ['type', '.'],
-  ['pause', 0.35],
-  ['run', 'left', 9], ['bs'], ['type', 'c'], ['left'], ['bs'],
-  ['pause', 0.3],
-  ['home'], ['del'], ['type', 'p'], ['end'],
+  ['pause', 0.8], ['esc'], ['pause', 0.5],
+  ['home'], ['flip'],                      // P -> p
+  ['find', '-'], ['x'], ['flip'],          // drop the hyphen, C -> c
+  ['pause', 0.25],
+  ['find', ','], ['x'], ['x'],             // drop ", "
+  ['ins'], ['type', '.'], ['esc'], ['right'],
+  ['flip'], ['rep', 'o'],                  // C -> c, ô -> o
+  ['end'], ['x'],                          // the last e
   ['pause', 0.7],
 ];
 const human = (base) => base * (0.65 + Math.random() * 0.8) + (Math.random() < 0.08 ? base * 1.5 : 0);
@@ -18,7 +21,7 @@ const human = (base) => base * (0.65 + Math.random() * 0.8) + (Math.random() < 0
 export default {
   hidden: true, quietKeys: true,
   enter(sys, arg) {
-    this.arg = arg; this.buf = ''; this.cur = 0; this.lines = []; this.prompt = false; this.born = sys.t; this.sent = false;
+    this.arg = arg; this.mode = 'INSERT'; this.cmd = ''; this.buf = ''; this.cur = 0; this.lines = []; this.prompt = false; this.born = sys.t; this.sent = false;
     this.script(sys);
   },
   async script(sys) {
@@ -34,19 +37,36 @@ export default {
       this.buf += ch; this.cur++; a.key();
       await sys.wait(human(ch === ' ' || ch === ',' ? 0.17 : 0.095));
     }
-    for (const [op, x, n] of EDITS) {
+    this.mode = 'INSERT';
+    const beep = (f, d = 0.03) => a.beep(f, d, 0.05);
+    for (const [op, x] of EDITS) {
       if (op === 'pause') { await sys.wait(x); continue; }
-      if (op === 'run') { for (let i = 0; i < n; i++) { this.cur--; a.key('tick'); await sys.wait(0.062); } await sys.wait(0.16); continue; }
       const b = [...this.buf];
-      if (op === 'bs') { b.splice(--this.cur, 1); a.key('tick'); }
-      else if (op === 'del') { b.splice(this.cur, 1); a.key('tick'); }
-      else if (op === 'left') { this.cur--; a.key('tick'); }
-      else if (op === 'home') { this.cur = 0; a.key('tick'); }
-      else if (op === 'end') { this.cur = b.length; a.key('tick'); }
-      else if (op === 'type') { b.splice(this.cur++, 0, x); a.key(); }
+      let pause = 0.2;
+      this.cmd = '';
+      if (op === 'esc') { this.mode = 'NORMAL'; this.cur = Math.max(0, this.cur - 1); a.play('enter2', { rate: 1.35, vol: 0.7 }); pause = 0.3; }
+      else if (op === 'ins') { this.mode = 'INSERT'; this.cmd = 'i'; a.play('enter2', { rate: 1.1, vol: 0.7 }); pause = 0.25; }
+      else if (op === 'home') { this.cur = 0; this.cmd = '0'; a.key('tick'); }
+      else if (op === 'end') { this.cur = b.length - 1; this.cmd = '$'; a.key('tick'); }
+      else if (op === 'right') { this.cur++; this.cmd = 'l'; a.key('tick'); pause = 0.13; }
+      else if (op === 'find') { // two keys: f, then the character
+        this.cmd = 'f'; a.key('tick');
+        await sys.wait(human(0.16));
+        this.cmd = 'f' + x; this.cur = b.indexOf(x, this.cur + 1); a.key('tick');
+      } else if (op === 'x') { b.splice(this.cur, 1); this.cur = Math.min(this.cur, b.length - 1); this.cmd = 'x'; a.play('tick', { rate: 0.7, vol: 1.1 }); pause = 0.16; }
+      else if (op === 'flip') { // ~ changes the case and steps right
+        const c = b[this.cur]; b[this.cur] = c === c.toLowerCase() ? c.toUpperCase() : c.toLowerCase();
+        this.cur = Math.min(this.cur + 1, b.length - 1); this.cmd = '~'; a.play('enter', { rate: 1.5, vol: 0.6 }); beep(1320);
+        pause = 0.26;
+      } else if (op === 'rep') { // r, then the new character
+        this.cmd = 'r'; a.key('tick');
+        await sys.wait(human(0.18));
+        this.cmd = 'r' + x; b[this.cur] = x; a.key(); beep(990);
+      } else if (op === 'type') { b.splice(this.cur++, 0, x); a.key(); }
       this.buf = b.join('');
-      await sys.wait(human(op === 'type' ? 0.2 : 0.17));
+      await sys.wait(human(pause));
     }
+    this.cmd = '';
     a.key('enter');
     this.sent = true;
     await sys.wait(0.45);
@@ -67,6 +87,11 @@ export default {
       s.cursor.x = x0 + 2 + this.cur; s.cursor.y = this.sent ? y + 1 : y;
       if (this.sent) s.cursor.x = x0;
       s.cursor.on = true;
+      if (!this.sent && this.buf) { // the editor's status line
+        const insert = this.mode === 'INSERT';
+        s.text(x0, y + 2, `-- ${this.mode} --`, insert ? C.GREEN : C.BLACK, insert ? C.BLACK : C.GREEN);
+        s.text(x0 + 16, y + 2, this.cmd, C.BWHITE);
+      }
     }
   },
 };
