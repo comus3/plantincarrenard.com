@@ -6,17 +6,17 @@ const NAME = 'Plantin-Carrenard, Côme';
 // What the hands do to turn the name into the address: the name is typed in insert
 // mode, then fixed with editor commands. Each kind of command has its own sound.
 const EDITS = [
-  ['pause', 1.0], ['esc'], ['pause', 0.7],
+  ['pause', 1.0], ['esc'], ['pause', 0.6],
   ['x'],                                   // the last e
-  ['left'], ['rep', 'o'],                  // ô -> o
-  ['left'], ['flip'],                      // C -> c
-  ['pause', 0.4],
-  ['back', ','], ['x'], ['rep', '.'],      // ", " -> "."
-  ['pause', 0.4],
-  ['back', 'C'], ['flip'],                 // C -> c
-  ['back', '-'], ['x'],                    // drop the hyphen
-  ['home'], ['flip'],                      // P -> p
-  ['pause', 0.9],
+  ['walk', 1], ['rep', 'o'],               // ô -> o
+  ['walk', 1], ['flip'],                   // C -> c
+  ['pause', 0.3],
+  ['walk', 3], ['x'], ['rep', '.'],        // ", " -> "."
+  ['pause', 0.3],
+  ['walk', 9], ['flip'],                   // C -> c
+  ['walk', 2], ['x'],                      // drop the hyphen
+  ['walk', 7], ['flip'],                   // P -> p
+  ['pause', 0.8],
 ];
 const human = (base) => base * (0.65 + Math.random() * 0.8) + (Math.random() < 0.08 ? base * 1.5 : 0);
 
@@ -50,6 +50,11 @@ export default {
       else if (op === 'home') { this.cur = 0; this.cmd = '0'; a.key('tick'); }
       else if (op === 'end') { this.cur = b.length - 1; this.cmd = '$'; a.key('tick'); }
       else if (op === 'right') { this.cur++; this.cmd = 'l'; a.key('tick'); pause = 0.24; }
+      else if (op === 'walk') {
+        this.cmd = 'h';
+        for (let k = 0; k < x; k++) { this.cur--; a.key(k % 3 === 2 ? 'tick' : 'key'); await sys.wait(human(x > 3 ? 0.085 : 0.13)); }
+        pause = 0.16;
+      }
       else if (op === 'left') { this.cur--; this.cmd = 'h'; a.key('tick'); pause = 0.24; }
       else if (op === 'back') { // two keys: F, then the character, searching to the left
         this.cmd = 'F'; a.key('tick');
@@ -60,13 +65,15 @@ export default {
         this.cmd = 'f'; a.key('tick');
         await sys.wait(human(0.26));
         this.cmd = 'f' + x; this.cur = b.indexOf(x, this.cur + 1); a.key('tick');
-      } else if (op === 'x') { b.splice(this.cur, 1); this.cur = Math.min(this.cur, b.length - 1); this.cmd = 'x'; a.play('tick', { rate: 0.7, vol: 1.1 }); pause = 0.3; }
+      } else if (op === 'x') { b.splice(this.cur, 1); this.cur = Math.min(this.cur, b.length - 1); this.cmd = 'x'; a.key(); a.play('tick', { rate: 0.7, vol: 1.1 }); pause = 0.3; }
       else if (op === 'flip') { // ~ changes the case and steps right
         const c = b[this.cur]; b[this.cur] = c === c.toLowerCase() ? c.toUpperCase() : c.toLowerCase();
-        this.cur = Math.min(this.cur + 1, b.length - 1); this.cmd = '~'; a.play('enter', { rate: 1.5, vol: 0.6 });
-        pause = 0.4;
+        this.cur = Math.min(this.cur + 1, b.length - 1); this.cmd = '~'; a.key('tick'); // shift goes down first
+        await sys.wait(0.09);
+        a.key(); a.play('enter', { rate: 1.5, vol: 0.6 });
+        pause = 0.36;
       } else if (op === 'rep') { // r, then the new character
-        this.cmd = 'r'; a.key('tick');
+        this.cmd = 'r'; a.key();
         await sys.wait(human(0.28));
         this.cmd = 'r' + x; b[this.cur] = x; a.key();
       } else if (op === 'type') { b.splice(this.cur++, 0, x); a.key(); }
