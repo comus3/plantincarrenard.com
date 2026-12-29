@@ -35,7 +35,7 @@ export default {
     return true;
   },
   frame(sys) {
-    const s = sys.scr, wide = sys.wide;
+    const s = sys.scr, wide = sys.wide, step = wide && sys.rows >= 26 ? 2 : 1;
     s.clear();
     const v = chrome(sys, 'HOME', wide ? [['↑↓', 'SELECT'], ['ENTER', 'OPEN'], ['T', 'TERMINAL', () => sys.go('shell')]] : [['T', 'TERMINAL', () => sys.go('shell')]]);
     // logo, written by a beam that sweeps once, then shimmering
@@ -66,8 +66,8 @@ export default {
     const mx = wide ? 6 : 3;
     ITEMS.forEach(([, label], i) => {
       const on = i === this.sel, w = 16;
-      if (sys.hot(mx, v.oy + y + i * (wide ? 2 : 1), w, 1, () => { this.sel = i; this.open(sys, i); })) this.sel = i;
-      v.text(mx, y + i * (wide ? 2 : 1), ` ${i + 1} ${label}`.padEnd(w), on ? C.BLACK : C.BGREEN, on ? C.BGREEN : C.BLACK);
+      if (sys.hot(mx, v.oy + y + i * step, w, 1, () => { this.sel = i; this.open(sys, i); })) this.sel = i;
+      v.text(mx, y + i * step, ` ${i + 1} ${label}`.padEnd(w), on ? C.BLACK : C.BGREEN, on ? C.BGREEN : C.BLACK);
     });
 
     // a window onto whatever the television is showing

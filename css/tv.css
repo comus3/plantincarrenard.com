@@ -81,3 +81,10 @@ body.broken .plain a { color: #9f9; }
   #tv:not(.side) .ctl.power span { display: none; }
   #tv:not(.side) #panel button { width: 34px; height: 30px; }
 }
+
+/* phones held sideways: only the controls fit */
+#tv.short .badge { display: none; }
+#tv.short #panel { gap: 8px !important; padding: 4px 0 !important; }
+#tv.short .ctl span { display: none; }
+#tv.short .ctl.power { margin-top: 0 !important; padding-bottom: 0 !important; }
+#tv.short #panel button { height: 22px; }

@@ -76,7 +76,9 @@ class System {
     tube.style.padding = bez + 'px';
     panel.style[side ? 'width' : 'height'] = P + 'px';
     panel.style[side ? 'height' : 'width'] = '';
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2, 1700 / tw); // cap the shaded picture, big screens stay fast
+    panel.style.zoom = clamp(Math.min(W, H) / 800, 1, 2.2);
+    tv.classList.toggle('short', H < 480);
     const cv = this.crt.canvas;
     if (this.crt.webgl) { cv.width = Math.round(tw * dpr); cv.height = Math.round(th * dpr); }
     cv.style.width = tw + 'px'; cv.style.height = th + 'px';
