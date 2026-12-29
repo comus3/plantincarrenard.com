@@ -15,6 +15,7 @@ export default {
   },
   tuneTo(sys, i) { sys._home = 'wall'; sys.channel = i + 1; sys.tune(+1); },
   key(sys, e) {
+    if (e.key === 'x' || e.key === 'X') { sys.go('teletext'); return true; }
     const g = this.grid(sys), n = SCENES.length;
     if (e.key === 'ArrowRight') this.sel = Math.min(n - 1, this.sel + 1);
     else if (e.key === 'ArrowLeft') this.sel = Math.max(0, this.sel - 1);

@@ -54,6 +54,8 @@ size and must not keep state that breaks when `init` is called again. Register i
 
 ## Apps
 
+Register an app in `js/apps/index.js`. To list it on the program disk, add a line to `DISK` in `js/apps/programs.js`; to make its name a terminal command, add it to `PROGRAMS` in `js/apps/shell.js`. An app with `keyboard: true` receives its text through the hidden input field (`#kbd`), which is what makes dead keys, AltGr and phone keyboards work: do not attach your own listeners to that field.
+
     export default {
       title: 'ABOUT',
       enter(sys, arg) {}, leave(sys) {},
