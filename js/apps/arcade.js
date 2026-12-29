@@ -55,7 +55,7 @@ const ATTRACT = {
 
 export default {
   title: 'ARCADE', quietKeys: true,
-  enter(sys) { this.sel = this.sel || 0; this.since = sys.t; },
+  enter(sys) { this.sel = this.sel || 0; this.since = sys.t; this.rows = []; },
   select(sys, i) {
     if (i === this.sel) return;
     this.sel = i; this.since = sys.t;
@@ -76,12 +76,18 @@ export default {
     else return false;
     return true;
   },
+  // hovering selects only when the mouse moves, so a resting mouse leaves the arrows alone
+  pointer(sys, e) {
+    if (e.type !== 'move' || sys.ptr.touch) return;
+    const i = this.rows.findIndex((r) => e.x >= r.x && e.x < r.x + r.w && e.y >= r.y && e.y < r.y + r.h);
+    if (i >= 0) this.select(sys, i);
+  },
   frame(sys) {
     const s = sys.scr;
     s.clear();
     const v = chrome(sys, 'ARCADE', sys.wide ? [['↑↓', 'SELECT'], ['ENTER', 'PLAY', () => this.open(sys, this.sel)]] : [['ENTER', 'PLAY', () => this.open(sys, this.sel)]]);
     const big = v.rows >= 24;
-    let y = 0;
+    let y = 1; // the top row is left to the on-screen display
     if (big) {
       const lines = bigText(sys.font8, 'ARCADE'), x0 = (v.cols - 24) >> 1;
       lines.forEach((line, r) => [...line].forEach((ch, x) => {
@@ -95,7 +101,8 @@ export default {
     const w = Math.min(v.cols - 2, 46), x = (v.cols - w) >> 1;
     GAMES.forEach((g, i) => {
       const gy = y + i * step, on = i === this.sel;
-      if (sys.hot(x, v.oy + gy, w, Math.min(2, step), () => this.open(sys, i))) this.select(sys, i);
+      sys.hot(x, v.oy + gy, w, Math.min(2, step), () => this.open(sys, i));
+      this.rows[i] = { x, y: v.oy + gy, w, h: Math.min(2, step) };
       const n = stored(g.id);
       const right = g.score && n !== null ? 'BEST ' + g.score(n) + ' ' : '';
       const head = (on ? (sys.t % 0.8 < 0.5 ? '▶ ' : '  ') : '  ') + (i + 1) + ' ' + g.title;

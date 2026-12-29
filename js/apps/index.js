@@ -8,9 +8,10 @@ import projects from './projects.js';
 import contact from './contact.js';
 import forum from './forum.js';
 import shell from './shell.js';
+import arcade from './arcade.js';
 import { SCENES } from '../scenes/index.js';
 import { GAMES } from '../games/index.js';
 
 export const CHANNELS = SCENES;
-export const APPS = { intro, boot, home, tv, about, projects, contact, forum, shell };
+export const APPS = { intro, boot, home, tv, about, projects, contact, forum, shell, arcade };
 for (const g of GAMES) APPS[g.id] = g.app;
