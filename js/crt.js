@@ -140,7 +140,11 @@ export class CRT {
     };
     this.time = 0;
     const gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
-    if (gl) { try { this._initGL(gl); } catch (e) { console.warn('crt: webgl init failed, 2d fallback', e); this.gl = null; } }
+    if (gl) { try { this._initGL(gl);
+      // phones drop the context in the background; ask for it back and rebuild
+      canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
+      canvas.addEventListener('webglcontextrestored', () => { try { this._initGL(gl); } catch (e) { console.warn('crt: restore failed', e); } });
+    } catch (e) { console.warn('crt: webgl init failed, 2d fallback', e); this.gl = null; } }
     if (!this.gl) {
       const c2 = canvas.cloneNode(false);
       canvas.replaceWith(c2);

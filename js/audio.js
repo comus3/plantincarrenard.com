@@ -29,7 +29,7 @@ const KEYS = ['key1', 'key2', 'key3'];
 export class Audio {
   constructor() {
     this.ctx = null; this.buffers = {}; this.raw = {}; this.loops = {};
-    this.unlocked = false;
+    this.unlocked = false; this.longs = [];
     const saved = parseFloat(localStorage.getItem('pc1.vol'));
     this.volume = Number.isFinite(saved) ? Math.min(1, Math.max(0, saved)) : 0.7;
     this.onunlock = null;
@@ -40,12 +40,16 @@ export class Audio {
   }
   // call from a user gesture
   async unlock() {
-    if (this.unlocked) return true;
+    if (this.unlocked) { // a phone call or the lock screen can put the context back to sleep
+      if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
+      return true;
+    }
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return false;
       this.ctx = this.ctx || new AC();
       if (this.ctx.state !== 'running') await this.ctx.resume();
+      if (this.unlocked) return true; // a parallel call got here first
       if (this.ctx.state !== 'running') return false;
       this.unlocked = true;
       this.master = this.ctx.createGain();
@@ -90,7 +94,9 @@ export class Audio {
     g.gain.linearRampToValueAtTime(0, t0 + len);
     src.connect(g).connect(this.master);
     src.start(t0, from, len + 0.05);
-    return () => { try { g.gain.cancelScheduledValues(ctx.currentTime); g.gain.setTargetAtTime(0, ctx.currentTime, 0.05); src.stop(ctx.currentTime + 0.3); } catch { /* already over */ } };
+    const stop = () => { try { g.gain.cancelScheduledValues(ctx.currentTime); g.gain.setTargetAtTime(0, ctx.currentTime, 0.05); src.stop(ctx.currentTime + 0.3); } catch { /* already over */ } };
+    if (len > 3) { this.longs.push(stop); src.onended = () => { this.longs = this.longs.filter((x) => x !== stop); }; } // stopAll cuts these too
+    return stop;
   }
   key(kind = 'key') {
     if (kind === 'enter') return this.play(Math.random() < 0.5 ? 'enter' : 'enter2', { rate: 0.96 + Math.random() * 0.08 });
@@ -112,6 +118,7 @@ export class Audio {
       let first = true;
       const voice = () => {
         if (!state.alive) return;
+        if (ctx.state !== 'running') { state.timer = setTimeout(voice, 500); return; } // hidden tab: no pile of voices
         const t0 = ctx.currentTime;
         const src = ctx.createBufferSource(); src.buffer = buf;
         const g = ctx.createGain();
@@ -130,7 +137,7 @@ export class Audio {
     };
     start();
   }
-  stopAll() { for (const k of Object.keys(this.loops)) this.loop(k, false); }
+  stopAll() { for (const k of Object.keys(this.loops)) this.loop(k, false); for (const st of this.longs.splice(0)) st(); }
   // PC speaker
   beep(freq = 880, dur = 0.12, vol = 0.12, delay = 0, type = 'square') {
     if (!this.unlocked) return;

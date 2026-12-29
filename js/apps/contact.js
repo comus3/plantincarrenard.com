@@ -1,5 +1,5 @@
 import { C, bigText } from '../screen.js';
-import { chrome, openURL, button } from '../ui.js';
+import { chrome, openURL, onGesture, button } from '../ui.js';
 import { ME } from '../content.js';
 
 export default {
@@ -16,7 +16,7 @@ export default {
   },
   copy(sys) {
     if (!navigator.clipboard) { sys.showOSD('NO CLIPBOARD'); return; }
-    navigator.clipboard.writeText(ME.email).then(() => sys.showOSD('COPIED'), () => sys.showOSD('COPY REFUSED'));
+    onGesture(() => navigator.clipboard.writeText(ME.email).then(() => sys.showOSD('COPIED'), () => sys.showOSD('COPY REFUSED')));
   },
   frame(sys) {
     const s = sys.scr;
@@ -35,7 +35,7 @@ export default {
     const w = Math.min(v.cols - 2, 52), x = ((v.cols - w) / 2) | 0;
     ME.links.forEach((l, i) => {
       const on = i === this.sel;
-      if (sys.hot(v.ox + x, v.oy + y, w, 1, () => { this.sel = i; openURL(l.url); })) this.sel = i;
+      if (sys.hot(v.ox + x, v.oy + y, w, 1, () => { this.sel = i; openURL(l.url); }) && sys.ptr.moved) this.sel = i;
       const text = sys.wide ? ` ${l.label.padEnd(8)}${l.text}` : ` ${l.text}`;
       v.text(x, y, text.padEnd(w).slice(0, w), on ? C.BLACK : C.BGREEN, on ? C.BGREEN : C.BLACK);
       y += 2;

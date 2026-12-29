@@ -48,7 +48,7 @@ export default {
       if (i >= shown) return;
       const on = i === this.sel, size = sizes[d.id];
       if (size) { total += size; known++; }
-      if (sys.hot(v.ox + x, v.oy + y, w, 1, () => { this.sel = i; sys.go(d.id); })) this.sel = i;
+      if (sys.hot(v.ox + x, v.oy + y, w, 1, () => { this.sel = i; sys.go(d.id); }) && sys.ptr.moved) this.sel = i;
       const right = size ? fmt(size) : size === null ? '...' : '';
       v.text(x, y, (` ${i + 1} ${d.name.padEnd(8)} COM`).padEnd(w - right.length - 1) + right + ' ', on ? C.BLACK : C.BGREEN, on ? C.BGREEN : C.BLACK);
       y += step;

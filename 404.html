@@ -20,7 +20,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <link rel="stylesheet" href="/css/tv.css">
   <link rel="preload" href="/assets/font/unscii16.bin" as="fetch" crossorigin>
-  <script type="module" src="/js/main.js"></script>
+  <script type="module" src="/js/main.js" onerror="document.body.classList.add('broken')"></script>
 </head>
 <body>
   <div id="tv">
@@ -49,6 +49,6 @@
       <li><a href="https://github.com/comus3">More on GitHub</a></li>
     </ul>
   </main>
-  <noscript><style>#tv{display:none}.plain{position:static;width:auto;height:auto;clip:auto;clip-path:none;color:#6f6;font:16px monospace;padding:2rem}.plain a{color:#9f9}</style></noscript>
+  <noscript><style>html,body{overflow:auto;height:auto}#tv{display:none}.plain{white-space:normal;overflow:visible;position:static;width:auto;height:auto;clip:auto;clip-path:none;color:#6f6;font:16px monospace;padding:2rem}.plain a{color:#9f9}</style></noscript>
 </body>
 </html>

@@ -117,7 +117,13 @@ export class Pager {
   }
 }
 
+// Run fn inside a gesture the browser accepts. Screen regions fire on press, and a
+// touch press does not count for pop-ups or the clipboard: wait for the click that follows.
+export function onGesture(fn) {
+  const ua = navigator.userActivation;
+  if (ua && !ua.isActive) window.addEventListener('click', fn, { once: true });
+  else fn();
+}
 export function openURL(url) {
-  if (url.startsWith('mailto:')) location.href = url;
-  else window.open(url, '_blank', 'noopener');
+  onGesture(() => { if (url.startsWith('mailto:')) location.href = url; else window.open(url, '_blank', 'noopener'); });
 }

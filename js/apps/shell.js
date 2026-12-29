@@ -88,7 +88,7 @@ export default {
     if (!this.jokes) fetch('assets/jokes.json').then((r) => r.json()).then((j) => { this.jokes = j; }).catch(() => { this.jokes = null; });
     this.sys = sys;
   },
-  leave() { this.busy = null; },
+  leave(sys) { if (this.busy && sys) sys.crt.u.glitch = 0; this.busy = null; this.pinging = false; this.drag = null; },
   width() { return this.sys.cols - 2; },
   print(text = '', fg = C.BGREEN) {
     // lines that fit are kept as typed (columns, drawings); only long ones are wrapped
@@ -379,6 +379,12 @@ export default {
         if (e.char) { inp.splice(this.cur++, 0, e.char); this.input = inp.join(''); this.scroll = 0; } else return false;
     }
     return true;
+  },
+  pointer(sys, e) { // drag to scroll back, for fingers
+    const max = Math.max(0, this.out.length - 3);
+    if (e.type === 'down') this.drag = { y: e.fy, s: this.scroll };
+    else if (e.type === 'move' && this.drag) this.scroll = Math.max(0, Math.min(max, this.drag.s + Math.round(e.fy - this.drag.y)));
+    else if (e.type === 'up') this.drag = null;
   },
   wheel(sys, d) { this.scroll = Math.max(0, Math.min(Math.max(0, this.out.length - 3), this.scroll - d * 3)); },
   frame(sys) {

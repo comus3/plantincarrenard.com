@@ -1,4 +1,5 @@
 // PC-1: the machine. Owns the tube, the sound, the input and the running app.
+import './safe.js';
 import { Screen, Font, CW, CH, C } from './screen.js';
 import { CRT } from './crt.js';
 import { Audio } from './audio.js';
@@ -31,6 +32,7 @@ class System {
     this.crt.u.calm = this.calm ? 1 : 0;
     this.coarse = matchMedia('(pointer: coarse)').matches;
     this.theme = localStorage.getItem('pc1.theme') || 'color';
+    if (!Object.hasOwn(TINTS, this.theme)) this.theme = 'color';
     this.startedAt = performance.now();
     this.fps = 60;
     this._applyTheme();
@@ -44,7 +46,7 @@ class System {
   facts() {
     const n = navigator, s = screen;
     const ua = n.userAgent;
-    const browser = (ua.match(/(Firefox|Edg|OPR|Chrome|Safari)\/([\d.]+)/) || [])[0] || 'unknown';
+    const browser = (ua.match(/(Firefox|Edg|OPR)\/[\d.]+/) || ua.match(/Chrome\/[\d.]+/) || (ua.match(/Version\/([\d.]+).*Safari/) ? ['Safari/' + RegExp.$1] : null) || [])[0] || 'unknown';
     const os = /Windows/.test(ua) ? 'Windows' : /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Mac OS X/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : 'unknown';
     return {
       cores: n.hardwareConcurrency || null, memGB: n.deviceMemory || null,
@@ -57,6 +59,7 @@ class System {
 
   // ---------- layout ----------
   _layout() {
+    if (window.visualViewport && Math.abs(window.visualViewport.scale - 1) > 0.01) return; // pinch zoom: leave the set alone
     // the visual viewport is what is left when a phone keyboard is open
     const vv = window.visualViewport, tv = $('tv'), tube = $('tube'), panel = $('panel');
     const fullW = vv ? vv.width : window.innerWidth, fullH = vv ? vv.height : window.innerHeight;
@@ -89,12 +92,12 @@ class System {
     const cv = this.crt.canvas;
     if (this.crt.webgl) { cv.width = Math.round(tw * dpr); cv.height = Math.round(th * dpr); }
     cv.style.width = tw + 'px'; cv.style.height = th + 'px';
+    this.wide = cols >= 80;
     if (cols !== this.cols || rows !== this.rows) {
       this.cols = cols; this.rows = rows;
       this.scr.resize(cols, rows);
       if (this.app && this.app.resize) this.app.resize(this);
     }
-    this.wide = cols >= 80;
   }
 
   // ---------- input ----------
@@ -111,7 +114,7 @@ class System {
       p.touch = e.pointerType === 'touch';
     };
     const tube = $('tube');
-    tube.addEventListener('pointermove', (e) => { locate(e); if (this.saver && (Math.abs(e.movementX) + Math.abs(e.movementY) > 2)) this._gesture(); this._pointer('move'); });
+    tube.addEventListener('pointermove', (e) => { locate(e); this.lastInput = this.t; this.ptr.moved = true; if (this.saver && (Math.abs(e.movementX) + Math.abs(e.movementY) > 2)) this._gesture(); this._pointer('move'); });
     tube.addEventListener('pointerdown', (e) => {
       locate(e); this.ptr.down = true; this._gesture();
       try { tube.setPointerCapture(e.pointerId); } catch { /* fine */ }
@@ -120,11 +123,21 @@ class System {
       e.preventDefault();
     });
     const up = (e) => { locate(e); this._gesture();
-      if (this._tapOn) { this._tapOn = false; if (this.power === 'off') this.powerOn(); return; } if (this.ptr.down) { this.ptr.down = false; this._pointer('up'); } if (this.ptr.touch) this.ptr.inside = false; };
+      if (this._tapOn) { this._tapOn = false; this.ptr.down = this.ptr.inside = false; if (this.power === 'off') this.powerOn(); return; } if (this.ptr.down) { this.ptr.down = false; this._pointer('up'); } if (this.ptr.touch) this.ptr.inside = false; };
     tube.addEventListener('pointerup', up);
     tube.addEventListener('pointercancel', up);
     tube.addEventListener('pointerleave', () => { if (!this.ptr.down) this.ptr.inside = false; });
-    tube.addEventListener('wheel', (e) => { if (this.app && this.app.wheel) { this.app.wheel(this, Math.sign(e.deltaY)); e.preventDefault(); } }, { passive: false });
+    let wheelAcc = 0;
+    tube.addEventListener('wheel', (e) => {
+      this.lastInput = this.t;
+      if (!(this.app && this.app.wheel)) return;
+      e.preventDefault();
+      // a mouse notch is one step; a trackpad sends many small moves
+      wheelAcc += e.deltaMode ? e.deltaY * 40 : e.deltaY;
+      while (Math.abs(wheelAcc) >= 40) { const d = Math.sign(wheelAcc); wheelAcc -= d * 40; this.app.wheel(this, d); }
+    }, { passive: false });
+    // iOS only opens its keyboard from a finished tap
+    tube.addEventListener('click', () => { if (this.power === 'on' && this.app && this.app.keyboard && this.coarse && this.app.wantsKeyboard !== false) kbd.focus({ preventScroll: true }); });
     tube.addEventListener('contextmenu', (e) => e.preventDefault());
 
     const kbd = $('kbd');
@@ -133,7 +146,7 @@ class System {
       const altgr = !!(e.getModifierState && e.getModifierState('AltGraph'));
       const ctrl = e.ctrlKey && !altgr;
       if (e.metaKey || (ctrl && !'cldu'.includes(e.key.toLowerCase()))) return;
-      if (e.target && e.target.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return; // panel buttons
+      if (e.target && e.target.closest && e.target.closest('button, a') && (e.key === 'Enter' || e.key === ' ' || e.key === 'Tab')) return; // panel buttons, plain links
       this._gesture();
       if (e.key === 'Unidentified' || e.key === 'Dead' || e.key === 'Process' || e.keyCode === 229) return; // text arrives through the input element
       if (this.power === 'off') { if (e.key === 'Enter' || e.key === ' ') { this.powerOn(); e.preventDefault(); } return; }
@@ -154,10 +167,11 @@ class System {
     const send = (ch) => this._key(ch === '\n' ? { key: 'Enter', char: '' } : { key: ch, char: ch });
     kbd.addEventListener('focus', pad);
     kbd.addEventListener('compositionstart', () => { comp = []; });
-    kbd.addEventListener('compositionend', () => { comp = []; pad(); });
+    kbd.addEventListener('compositionend', () => setTimeout(() => { comp = []; pad(); }, 0)); // Firefox sends one more input after the end
     kbd.addEventListener('input', (e) => {
       const type = e.inputType || '';
-      if (type === 'insertCompositionText' || e.isComposing) {
+      this.lastInput = this.t;
+      if (/Composition/.test(type) || e.isComposing) {
         // predictive keyboards resend the whole word at each letter: pass on only what changed
         const now = [...(e.data || '').replace(PAD, '')];
         let same = 0;
@@ -189,21 +203,20 @@ class System {
   _gesture() {
     this.lastInput = this.t;
     if (this.saver) this._wake();
-    if (this.audio.unlocked || this._unlocking) return;
-    this._unlocking = true;
+    // every gesture retries: a touch pointerdown does not count for the browser, the release does
+    if (this.audio.unlocked) { this.audio.unlock(); return; }
     this.audio.unlock().then((ok) => {
-      this._unlocking = false;
-      if (ok && this.power === 'on' && this.booted) { this.audio.loop('fan', true, 3); this.showOSD('SOUND ON'); }
+      if (ok && this.power === 'on' && this.booted && !this.audio.loops.fan) { this.audio.loop('fan', true, 3); this.showOSD('SOUND ON'); }
     });
   }
   _key(e) {
-    if (this.power !== 'on') return false;
+    if (this.power !== 'on' || this._switching) return false;
     if (this.t - (this.swallow ?? -9) < 0.05) return true;
     const app = this.app;
     if (!(app && app.quietKeys)) this.audio.key(e.key === 'Enter' ? 'enter' : e.char ? 'key' : 'tick');
     if (app && app.key && app.key(this, e) !== false) return true;
     if (e.key === 'Escape') { this.back(); return true; }
-    return ['Tab', 'Backspace', ' ', 'ArrowUp', 'ArrowDown', 'F1'].includes(e.key);
+    return ['Backspace', ' ', 'ArrowUp', 'ArrowDown', 'F1'].includes(e.key);
   }
   _pointer(type) {
     if (this.power !== 'on') return;
@@ -228,7 +241,9 @@ class System {
   // ---------- timing helpers for scripted sequences ----------
   wait(sec) { const gen = this.gen; return new Promise((res) => this.waits.push({ at: this.t + sec, gen, res })); }
   tween(obj, key, to, dur, fn = ease) {
-    const gen = this.gen, from = obj[key], t0 = this.t;
+    // a newer tween on the same value replaces the older one
+    this.tweens = this.tweens.filter((w) => !(w.obj === obj && w.key === key && (w.res(), true)));
+    const from = obj[key], t0 = this.t;
     return new Promise((res) => this.tweens.push({ obj, key, from, to, t0, dur, fn, res, gen: -1 }));
   }
 
@@ -248,7 +263,7 @@ class System {
     document.documentElement.dataset.theme = this.theme;
   }
   setTheme(name) {
-    if (!(name in TINTS)) return false;
+    if (!Object.hasOwn(TINTS, name)) return false;
     this.theme = name; localStorage.setItem('pc1.theme', name);
     this._applyTheme(); this.showOSD(name.toUpperCase());
     return true;
@@ -268,6 +283,7 @@ class System {
   async powerOn() {
     if (this.power !== 'off' || this._switching) return;
     this._switching = true;
+    clearTimeout(this.idle);
     const u = this.crt.u;
     await Promise.race([this.audio.unlock(), new Promise((r) => setTimeout(r, 250))]);
     this.led('on');
@@ -297,7 +313,8 @@ class System {
     const u = this.crt.u;
     this.gen++;
     if (this.app && this.app.leave) this.app.leave(this);
-    this.app = null; this.booted = false;
+    this.app = null; this.appName = ''; this.booted = false;
+    $('kbd').blur();
     this.audio.stopAll();
     this.audio.play('tvOff');
     u.bright = 1.3;
@@ -322,29 +339,31 @@ class System {
     if (this.channel === 1) this.run(this._home || 'home');
     else this.run('tv', { index: this.channel - 2 });
     this.showOSD(this.channel === 1 ? 'CH 1  PC-1' : `CH ${this.channel}  ${CHANNELS[this.channel - 2].title}`, 3);
-    await this.wait(0.22);
-    await this.tween(u, 'stat', 0, 0.25);
+    // one tween, because a wait is dropped when another app starts and the snow would stay
+    await this.tween(u, 'stat', 0, 0.47, (k) => ease(clamp((k - 0.47) / 0.53, 0, 1)));
   }
 
   // ---------- apps ----------
-  _wanted() { const h = location.hash.replace(/^#\/?/, ''); return APPS[h] && !APPS[h].hidden ? h : null; }
+  _wanted() { const h = location.hash.replace(/^#\/?/, ''); return Object.hasOwn(APPS, h) && !APPS[h].hidden ? h : null; }
   _route() {
     if (this.power !== 'on' || !this.booted) return;
     const h = location.hash.replace(/^#\/?/, '') || 'home';
-    if (h !== this.appName && APPS[h]) this.run(h);
+    if (h === this.appName || !Object.hasOwn(APPS, h) || APPS[h].hidden) return;
+    this.channel = 1; this.saver = null;
+    this.run(h);
   }
   // open an app by name and remember it in the address bar
   go(name, arg) {
-    if (!APPS[name]) return false;
+    if (!Object.hasOwn(APPS, name)) return false;
     const h = name === 'home' ? '' : '#' + name;
     if (!APPS[name].hidden && location.hash !== h) history.pushState(null, '', h || location.pathname + location.search);
     this.run(name, arg);
     return true;
   }
-  has(name) { return !!APPS[name]; }
+  has(name) { return Object.hasOwn(APPS, name); }
   back() { if (this.appName !== 'home') this.go('home'); }
   run(name, arg) {
-    const app = typeof name === 'object' ? name : APPS[name]; // an app object is accepted too (tests)
+    const app = typeof name === 'object' ? name : Object.hasOwn(APPS, name) ? APPS[name] : null; // an app object is accepted too (tests)
     if (!app) return;
     if (typeof name === 'object') name = app.id || 'test';
     if (this.app && this.app.leave) this.app.leave(this);
@@ -374,6 +393,7 @@ class System {
 
   // ---------- frame ----------
   frame(now) {
+    requestAnimationFrame((n) => this.frame(n)); // first, so one bad frame does not stop the set
     const dt = Math.min(0.1, (now - (this.last || now)) / 1000);
     this.last = now; this.dt = dt; this.t += dt; this.frameNo++;
     this.fps += ((dt > 0 ? 1 / dt : 60) - this.fps) * 0.05;
@@ -402,7 +422,7 @@ class System {
     }
     const changed = scr.render((this.t * 2.2) % 1 < 0.55);
     this.crt.draw(scr, changed, dt);
-    requestAnimationFrame((n) => this.frame(n));
+    this.ptr.moved = false;
   }
 }
 
@@ -413,7 +433,7 @@ async function start() {
   requestAnimationFrame((n) => sys.frame(n));
   if (new URLSearchParams(location.search).has('dev')) { sessionStorage.setItem('pc1.booted', '1'); sys.powerOn(); }
   // nobody clicked: start anyway, without sound
-  const idle = setTimeout(() => { if (sys.power === 'off') sys.powerOn(); }, 9000);
-  window.addEventListener('pointerdown', () => clearTimeout(idle), { once: true });
+  sys.idle = setTimeout(() => { if (sys.power === 'off') sys.powerOn(); }, 9000);
+  for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, () => clearTimeout(sys.idle), { once: true });
 }
 start().catch((e) => { console.error(e); document.body.classList.add('broken'); });
