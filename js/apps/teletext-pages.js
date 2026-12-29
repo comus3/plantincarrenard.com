@@ -1,7 +1,8 @@
 // PC-TEXT: the 40x24 page buffer, the block mosaics and every page of the service.
 import { C, wrap } from '../screen.js';
 import { openURL } from '../ui.js';
-import { ME, PROJECTS, FORUM } from '../content.js';
+import { ME, PROJECTS } from '../content.js';
+import { board } from '../board.js';
 import { SCENES } from '../scenes/index.js';
 
 export const PW = 40, PH = 24;
@@ -460,6 +461,7 @@ export function buildPages(sys, go) {
   // ---- 200 message board ----
   const boards = [[]];
   let used = 0;
+  const FORUM = board.tuples().slice(0, 40);
   FORUM.forEach(([user, time, text], i) => {
     const lines = wrap(clean(font, text), 37);
     if (used + lines.length + 2 > 17 && boards[boards.length - 1].length) { boards.push([]); used = 0; }

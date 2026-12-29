@@ -50,17 +50,9 @@ export const PROJECTS = [
 ];
 
 // The forum of the old site, kept as it was.
+// What is left of the made-up board of the first version of the site. The real messages come from the server.
 export const FORUM = [
-  ['ChibreLaser', '2025-01-10 14:22', 'ptdrr ton site il est stylé mais on dirait un virus qui demande mon RIB, j’adore !'],
-  ['ClownDuWeb', '2025-01-10 14:20', 'Wsh ton truc là, ça sent le geek en pyjama qui mange des chips devant Sublime Text.'],
   ['ROOT', '2025-01-10 14:19', 'Hola aventurier! Appuies sur t pour une super surprise.'],
-  ['JeanFluo', '2025-01-10 14:19', 'Mec y’a plus de vert ici que dans un champ de canabis, ralentis un peu bg.'],
-  ['RoiDuDramatique', '2025-01-10 14:16', '“Fake forum” mais c’est quoi la prochaine étape ? Tu nous crées un MySpace en 2025 ?'],
-  ['BZH_en_force', '2025-01-10 14:14', 'ton site c’est bien mais ça manque de crêpes et d’alcool, 5/10'],
-  ['KheyPasNet', '2025-01-10 14:13', 'mdr ton site il lag même quand je scrolle, un truc digne de Windows 95'],
-  ['BricoTroll', '2025-01-10 14:12', '“Hardworking individual” mais gros c’est toi qui fais les trucs en dernière minute avoue.'],
-  ['FlexDuHTML', '2025-01-10 14:10', 'j’ai lu “neural networks” mais on sait tous que t’as mis ça pour flex. T’as cliqué un tuto et c’est tout.'],
   ['DaronRespecte', '2025-01-10 14:09', 'Ton site c’est bien mais si j’le montre à ma daronne elle va croire que j’suis devenu hacker.'],
   ['JusDeClavier', '2025-01-10 14:08', 'Stylé ton site mais wsh pourquoi mon ventilo il fait le bruit d’un avion qui décolle ?'],
-  ['JpeuxPasJaiWeb', '2025-01-10 14:07', 'On est d’accord que t’as mis “Linux” juste pour impressionner un recruteur hein ? Allez avoue gros.'],
 ];
