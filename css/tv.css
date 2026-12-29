@@ -1,0 +1,83 @@
+/* The television set around the tube. Everything on the glass is drawn by js/. */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: #0b0a09; overflow: hidden; overscroll-behavior: none; }
+body { -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+
+#tv {
+  position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background:
+    radial-gradient(120% 90% at 50% 0%, #2b2622 0%, #171513 55%, #0c0b0a 100%);
+}
+#tv.side { flex-direction: row; }
+
+#tube {
+  position: relative; flex: none; display: flex; align-items: center; justify-content: center;
+  border-radius: 4.5% / 6%;
+  background: linear-gradient(160deg, #3a3631 0%, #24211e 30%, #151312 100%);
+  box-shadow:
+    inset 0 2px 1px rgba(255,255,255,.10), inset 0 -3px 6px rgba(0,0,0,.7),
+    0 18px 40px rgba(0,0,0,.65), 0 2px 0 rgba(255,255,255,.04);
+  box-sizing: content-box;
+}
+#tube::after { /* inner lip of the bezel, casting a shadow on the glass */
+  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.6);
+}
+#crt {
+  display: block; border-radius: 3.2% / 4.2%; background: #000; cursor: none; touch-action: none;
+  box-shadow: 0 0 0 2px #050505, 0 0 22px 4px rgba(0,0,0,.9);
+}
+#crt.flat { image-rendering: pixelated; background-image: none; }
+
+#panel {
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  width: min(100%, 720px); padding: 0 16px;
+  font: 600 9px/1 "Helvetica Neue", "Arial Narrow", Arial, sans-serif; letter-spacing: .14em; color: #8d857a;
+}
+#tv.side #panel { flex-direction: column; justify-content: center; gap: 22px; padding: 16px 0; height: 100%; }
+
+.badge { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; color: #b9ae9c; }
+.badge b { font-size: 8px; letter-spacing: .22em; }
+.badge i { font: italic 700 15px/1 Georgia, "Times New Roman", serif; letter-spacing: .02em; color: #d8cbb3; }
+#tv.side .badge { align-items: center; margin-bottom: auto; padding-top: 8px; }
+#tv.side .badge b { writing-mode: vertical-rl; margin-top: 8px; order: 2; }
+
+.ctl { display: flex; align-items: center; gap: 5px; }
+#tv.side .ctl { flex-direction: column; gap: 6px; }
+#tv.side .ctl.power { margin-top: auto; padding-bottom: 8px; }
+.ctl span { opacity: .85; }
+
+#panel button {
+  appearance: none; border: 0; margin: 0; padding: 0; cursor: pointer; color: #b5ab9c;
+  width: 30px; height: 26px; border-radius: 3px; font: 700 11px/1 Arial, sans-serif;
+  background: linear-gradient(#3b3732, #1f1d1a);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 2px 0 #050505, 0 3px 5px rgba(0,0,0,.6);
+}
+#panel button:active { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 0 0 #050505; }
+#panel button:focus-visible { outline: 1px solid #c9b98f; outline-offset: 2px; }
+#panel button.small { width: 22px; height: 22px; border-radius: 50%;
+  background: conic-gradient(from 20deg, #b33 0 25%, #3a3 0 50%, #36c 0 75%, #cc3 0); border: 3px solid #26231f; }
+:root[data-theme="green"] #b-color { background: #3c6; }
+:root[data-theme="amber"] #b-color { background: #e9a11f; }
+:root[data-theme="white"] #b-color { background: #dfe6ea; }
+#b-power { width: 34px !important; height: 34px !important; border-radius: 50% !important;
+  background: radial-gradient(circle at 35% 30%, #5a534a, #1d1b18 70%) !important; }
+#led { width: 7px; height: 7px; border-radius: 50%; background: #2a0b08; box-shadow: inset 0 0 2px #000; }
+#led[data-state="standby"] { background: #c22a1c; box-shadow: 0 0 6px #e0321f; animation: standby 2.6s ease-in-out infinite; }
+#led[data-state="on"] { background: #46e06a; box-shadow: 0 0 7px #46e06a; }
+@keyframes standby { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { #led { animation: none !important; } }
+
+#kbd { position: fixed; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; font-size: 16px; }
+.plain { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+body.broken #tv { display: none; }
+body.broken .plain { position: static; width: auto; height: auto; clip: auto; clip-path: none; white-space: normal; color: #6f6; font: 16px monospace; padding: 2rem; }
+body.broken .plain a { color: #9f9; }
+
+/* phones: the panel is a thin strip under the tube */
+@media (max-width: 520px) {
+  #tv:not(.side) #panel { padding: 0 10px; gap: 4px; }
+  #tv:not(.side) .ctl span { display: none; }
+  #tv:not(.side) .ctl.power span { display: none; }
+  #tv:not(.side) #panel button { width: 34px; height: 30px; }
+}

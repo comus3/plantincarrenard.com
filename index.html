@@ -1,152 +1,44 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Plantin-Carrenard | Portfolio</title>
-  <link rel="stylesheet" href="style.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>plantincarrenard.com</title>
+  <meta name="description" content="Côme Plantin-Carrenard. Software, mostly C and Linux. This site runs on an old computer plugged into a television.">
+  <meta name="theme-color" content="#0b0a09">
   <link rel="icon" type="image/x-icon" href="assets/icon_16_16.ico">
-  <script src="script.js" defer></script> <!-- Ensure script.js is loaded -->
+  <link rel="stylesheet" href="css/tv.css">
+  <link rel="preload" href="assets/font/unscii16.bin" as="fetch" crossorigin>
+  <script type="module" src="js/main.js"></script>
 </head>
-
 <body>
-  <header>
-    <div class="banner">
-      <!-- Left part of the banner (Trigram + Time Difference) -->
-      <div class="banner-left">
-        <span class="trigram">Tue</span>
-        
-        <!-- Time difference display added here -->
-        <div class="gray-box">
-          <div class="switch-row">
-            <span class="label">Dynamic/Static</span>
-            <span class="switch">
-              <span class="red"></span> <!-- Red dot -->
-              <span class="green"></span> <!-- Green dot -->
-            </span>
-          </div>
-          <div class="switch-row">
-            <span class="label">Hosted on</span>
-            <span class="value">Github</span>
-          </div>
-          <div class="switch-row">
-            <span class="label">Last update</span>
-            <span class="value" id="time-difference">Loading...</span> <!-- Time Difference Placeholder -->
-          </div>
-        </div>
-      </div>
-      
-      <!-- Right part of the banner (Titles) -->
-      <div class="banner-right">
-        <a href="/" class="banner-link">Home</a>
-        <a href="/blog.html" class="banner-link">Blog</a>
-      </div>
+  <div id="tv">
+    <div id="tube"><canvas id="crt" aria-label="Television screen. Click to switch it on."></canvas></div>
+    <div id="panel">
+      <div class="badge"><b>PLANTIN-CARRENARD</b><i>PC-1</i></div>
+      <div class="ctl"><span>CH</span><button id="b-chup" aria-label="Channel up">▲</button><button id="b-chdn" aria-label="Channel down">▼</button></div>
+      <div class="ctl"><span>VOL</span><button id="b-volup" aria-label="Volume up">+</button><button id="b-voldn" aria-label="Volume down">−</button></div>
+      <div class="ctl"><span>COLOR</span><button id="b-color" class="small" aria-label="Colour mode"></button></div>
+      <div class="ctl power"><span>POWER</span><button id="b-power" aria-label="Power"></button><em id="led" data-state="standby"></em></div>
     </div>
-  </header>
-
-  <div style="margin-top: 50px;"></div>
-    <div class="title">
-      <h1 id="animated-text">
-        <span>P</span><span>l</span><span>a</span><span>n</span><span>t</span><span>i</span><span>n</span><span>-</span>
-        <span>C</span><span>a</span><span>r</span><span>r</span><span>e</span><span>n</span><span>a</span><span>r</span><span>d</span>
-        <span> </span>
-        <span>C</span><span>ô</span><span>m</span><span>e</span>
-      </h1>
-    </div>  
-
-  <div class="terminal">
-  
-    <main>      
-      <section class="about">
-
-        <p>
-          Master’s student in Computer Science at ECAM <br>
-          <span class="highlight">come.plantin.carrenard@gmail.com</span> |
-          <span class="highlight"><a href="https://github.com/comus3" target="_blank">GitHub</a></span> |
-          <span class="highlight"><a href="https://twitch.tv/comus3" target="_blank">Twitch</a></span> |
-          <span class="highlight"><a href="https://www.youtube.com/" target="_blank">Youtube</a></span> 
-        </p>
-        <p>
-          With a bachelor’s degree in Industrial Engineering and currently pursuing a master’s in Computer Science,
-          I am a versatile, resourceful, and hardworking individual.
-          My skills include software development, neural networks, and database management.
-        </p>
-      </section>
-
-      <section class="skills">
-        <h2>Skills</h2>
-        <ul>
-          <li>JavaScript</li>
-          <li>Node.js</li>
-          <li>SQL</li>
-          <li>Python</li>
-          <li>C, C#</li>
-          <li>Linux</li>
-        </ul>
-      </section>
-
-      <section class="languages">
-        <h2>Languages</h2>
-        <ul>
-          <li>French: Native</li>
-          <li>English: C1+</li>
-          <li>German: A2</li>
-        </ul>
-      </section>
-
-      <section class="education">
-        <h2>Education</h2>
-        <ul>
-          <li>Christ Roi High School, Ottignies | 2012-2018 | High School Diploma</li>
-          <li>ECAM | 2021-2024 | Bachelor in Industrial Engineering</li>
-        </ul>
-      </section>
-
-      <section class="projects">
-        <h2>Favorite Projects</h2>
-        <ul>
-          <li>
-            <span class="highlight">FFT-Filter Project:</span> A project where I applied FFT filters to signals.
-          </li>
-          <li>
-            <span class="highlight">Time-Based Database:</span> A database coded from scratch with data retention and
-            interpolation.
-          </li>
-          <li>
-            <span class="highlight">A Real Hello World:</span> A unique take on the traditional "Hello World."
-          </li>
-        </ul>
-      </section>
-
-      <section class="profile">
-        <h2>About Me</h2>
-        <p>
-          I'm Côme Plantin-Carrenard, a 24-year-old student currently pursuing a master’s degree in Computer Science at
-          ECAM.
-          I am passionate about Artificial Intelligence, particularly neural networks, and I continuously explore these
-          fields through self-guided learning.
-          I enjoy working on unique projects, like creating my own AI framework in C.
-        </p>
-      </section>
-    </main>
   </div>
-  <div class="terminal-hint">
-    Type <strong>'T'</strong> for a secret surprise!
-    <div class="terminal-hint-tooltip">Try it out! It’s fun!</div>
-  </div>
+  <input id="kbd" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-hidden="true" tabindex="-1">
 
-  <script>
-    // Ajout de l'événement pour écouter les touches clavier
-    document.addEventListener('keydown', function(event) {
-      if (event.key === 't') {
-        console.log('Ouverture du terminal');
-        window.location.href = 'terminal.html';
-      }
-    });
-  </script>
-  <script src="script.js"></script>
-
+  <!-- The same content as plain text, for readers and machines that do not run the television. -->
+  <main class="plain">
+    <h1>Côme Plantin-Carrenard</h1>
+    <p>Software, mostly C and Linux. Belgium.</p>
+    <p><a href="mailto:come.plantin.carrenard@gmail.com">come.plantin.carrenard@gmail.com</a> ·
+       <a href="https://github.com/comus3">GitHub</a> · <a href="https://twitch.tv/comus3">Twitch</a></p>
+    <h2>Projects</h2>
+    <ul>
+      <li><a href="https://comus3.github.io/tapebox/">tapebox</a>: meeting recorder and transcriber for Linux.</li>
+      <li><a href="https://github.com/comus3/presencelock">presencelock</a>: locks the session when nobody is at the desk.</li>
+      <li><a href="https://github.com/comus3/cutroom">cutroom</a>: a video-making toolbox for the terminal.</li>
+      <li><a href="https://github.com/comus3">More on GitHub</a></li>
+    </ul>
+    <p><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
+  </main>
+  <noscript><style>#tv{display:none}.plain{position:static;width:auto;height:auto;clip:auto;clip-path:none;color:#6f6;font:16px monospace;padding:2rem}.plain a{color:#9f9}</style></noscript>
 </body>
-
 </html>
