@@ -28,10 +28,11 @@ export default {
   build(sys, keep) {
     const w = Math.min(sys.cols - 4, 70), L = [], all = board.tuples();
     let old = false;
-    all.forEach(([user, time, text, was]) => {
+    all.forEach(([user, time, text, was, owner]) => {
       if (was && !old) { old = true; L.push({ t: '── 2025 ' + '─'.repeat(Math.max(0, w - 8)), fg: C.GREEN }); L.push(''); }
       const stampW = sys.wide ? time : time.slice(0, 10);
-      L.push({ t: `<${user}>`.padEnd(Math.max(1, w - stampW.length)) + stampW, fg: was ? C.GREEN : C.BWHITE });
+      // the owner's messages are the only ones in yellow: a visitor cannot get that colour
+      L.push({ t: `<${user}>`.padEnd(Math.max(1, w - stampW.length)) + stampW, fg: was ? C.GREEN : owner ? C.BYELLOW : C.BWHITE });
       for (const l of wrap(text, w - 2)) L.push({ t: '  ' + l, fg: was ? C.GREEN : C.BGREEN });
       L.push('');
     });
@@ -50,9 +51,11 @@ export default {
     const text = this.text.trim();
     if (text.length < 2) { this.say(sys, SAY.empty); return; }
     this.busy = true;
-    localStorage.setItem('pc1.forum.name', this.name);
-    const r = await board.send(this.name.trim(), text);
-    this.busy = false;
+    let r;
+    try {
+      localStorage.setItem('pc1.forum.name', this.name);
+      r = await board.send(this.name.trim(), text);
+    } catch { r = { error: 'refused' }; } finally { this.busy = false; }
     if (r.ok) {
       this.text = ''; this.read(); this.build(sys); this.pager.finish();
       this.say(sys, r.held ? 'SENT. IT WILL SHOW ONCE READ' : 'POSTED', 5);

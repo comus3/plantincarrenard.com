@@ -25,6 +25,16 @@ Visitors are remembered as a keyed hash of their address; the address is never w
     docker exec plantincarrenard-forum python /app/forum.py hold on      # messages wait for `approve ID`
     docker exec plantincarrenard-forum python /app/forum.py say Côme "hello"
 
+To remove someone's messages and stop them, use `ban`, not `rm`: once a message is
+removed its author is no longer known. A ban holds for one address (one /64 in IPv6).
+Messages written with `say` are the only ones the site shows in yellow.
+
+Words to refuse go in `/data/blocklist.txt`, one per line (`*word` also catches it inside
+other words and spelled out with spaces). Restart the container after changing it.
+
+When more than 30 messages arrive within an hour, the following ones wait for `approve`.
+The author mark of a message is erased after 30 days.
+
 ## Deployment
 
 Compose service, on a network that has no way out and that only nginx shares:
@@ -40,27 +50,41 @@ Compose service, on a network that has no way out and that only nginx shares:
       pids_limit: 64
       cpus: 0.5
       volumes: ["forum_data:/data"]
+      logging: { options: { max-size: "5m", max-file: "2" } }
       networks: [pic_forum]
 
     networks:
       pic_forum:
         internal: true
 
-nginx, in `http`:
+The nginx service joins `pic_forum` and keeps its other networks.
 
-    limit_req_zone $http_cf_connecting_ip zone=forum:5m rate=60r/m;
+nginx, in `http` (the visitor is the address Cloudflare reports, and only the tunnel is believed):
 
-and in the server:
+    map $remote_addr $forum_key {
+        default $remote_addr;
+        "~^(?<p64>[0-9a-fA-F]+:[0-9a-fA-F]+:[0-9a-fA-F]+:[0-9a-fA-F]+):" $p64;
+    }
+    limit_req_zone $forum_key   zone=forum:5m rate=60r/m;
+    limit_req_zone $server_name zone=forum_all:1m rate=20r/s;
+
+in the server:
+
+    set_real_ip_from <subnet of the tunnel's network>;
+    real_ip_header CF-Connecting-IP;
 
     location = /api/forum {
         limit_req zone=forum burst=20 nodelay;
+        limit_req zone=forum_all burst=40 nodelay;
+        limit_req_status 429;
         limit_except GET POST { deny all; }
         client_max_body_size 4k;
-        resolver 127.0.0.11 valid=30s;
+        resolver 127.0.0.11 valid=30s ipv6=off;
         set $board http://forum:8080;
         proxy_pass $board;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header CF-Connecting-IP "";
         proxy_connect_timeout 3s;
         proxy_read_timeout 10s;
         add_header Cache-Control "no-store";
