@@ -4,10 +4,10 @@ export const ME = {
   name: 'Côme Plantin-Carrenard',
   line: "i'm the back end guy",
   where: 'Belgium',
-  email: 'come.plantin.carrenard@gmail.com',
+  email: 'come@plantincarrenard.com',
   links: [
     { label: 'GitHub', text: 'github.com/comus3', url: 'https://github.com/comus3' },
-    { label: 'Mail', text: 'come.plantin.carrenard@gmail.com', url: 'mailto:come.plantin.carrenard@gmail.com' },
+    { label: 'Mail', text: 'come@plantincarrenard.com', url: 'mailto:come@plantincarrenard.com' },
   ],
   about: [
     'Industrial engineer by training, programmer by habit. I studied at ECAM in Brussels, first industrial engineering, then computer science.',
