@@ -2,7 +2,8 @@
 // plus the toys of the old site (joke, fortune, flip, rand, weather, magic8).
 import { C, wrap, bigText } from '../screen.js';
 import { chrome, openURL } from '../ui.js';
-import { ME, PROJECTS, FORUM } from '../content.js';
+import { ME, PROJECTS } from '../content.js';
+import { board } from '../board.js';
 import { SCENES } from '../scenes/index.js';
 import { GAMES } from '../games/index.js';
 import { CUES } from '../audio.js';
@@ -19,7 +20,7 @@ function buildFS() {
       'about.txt': `${ME.name}\n${ME.line}\n${ME.where}\n\n${ME.about.join('\n\n')}`,
       'skills.txt': ME.skills.join('\n'),
       'contact.txt': ME.links.map((l) => `${l.label.padEnd(8)}${l.text}`).join('\n'),
-      'forum.log': FORUM.map(([u, t, m]) => `[${t}] <${u}> ${m}`).join('\n'),
+      'forum.log': board.tuples().map(([u, t, m]) => `[${t}] <${u}> ${m}`).join('\n'),
       projects,
       blog: { 'first_post.txt': '2025-01-13\n\nHi all, this is my blog! I spent the last 3 hours building it, but I don\'t have anything to say yet.\n\nThat\'s all for now! Stay tuned for more nonsense later. :)' },
       'README': 'Type help. Or ls, then cat something.',
@@ -68,7 +69,7 @@ const PROGRAMS = { basic: 'basic', paint: 'paint', typist: 'typist', vcr: 'vcr',
 const HELP = [
   ['SITE', 'about projects contact forum home open'],
   ['FILES', 'ls cd cat pwd tree'],
-  ['TELEVISION', 'tv ch theme vol degauss sounds reboot poweroff'],
+  ['TELEVISION', 'tv ch theme vol degauss sounds intro reboot poweroff'],
   ['MACHINE', 'neofetch top ping date uptime uname whoami history clear'],
   ['TOYS', 'joke fortune flip rand weather magic8 cowsay banner sl echo'],
   ['PROGRAMS', 'basic paint typist vcr adventure teletext'],
@@ -79,7 +80,7 @@ export default {
   title: 'TERMINAL', keyboard: true,
   enter(sys) {
     this.sys = sys;
-    this.fs = this.fs || buildFS();
+    this.fs = buildFS();
     this.cwd = this.cwd || HOME;
     this.out = this.out || [];
     this.hist = this.hist || [];
@@ -228,6 +229,7 @@ export default {
         break;
       }
       case 'degauss': sys.degauss(); break;
+      case 'intro': sessionStorage.removeItem('pc1.booted'); sys.audio.stopAll(); sys.booted = false; sys.run('intro', { then: 'home' }); break;
       case 'reboot': sessionStorage.removeItem('pc1.booted'); sys.audio.stopAll(); sys.run('boot', { then: 'shell' }); break;
       case 'poweroff': case 'shutdown': case 'halt': sys.powerOff(); break;
       case 'sounds': case 'sound': {

@@ -314,6 +314,7 @@ class System {
     this.gen++;
     if (this.app && this.app.leave) this.app.leave(this);
     this.app = null; this.appName = ''; this.booted = false;
+    sessionStorage.removeItem('pc1.booted'); // switching the set back on plays the whole start again
     $('kbd').blur();
     this.audio.stopAll();
     this.audio.play('tvOff');
@@ -427,6 +428,8 @@ class System {
 }
 
 async function start() {
+  // arrived from a cached page of the old site (see /script.js): tidy the address
+  if (/[?&]r=\d+/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
   const [font, font8] = await Promise.all([Font.load('assets/font/unscii16.bin'), Font.load('assets/font/unscii8.bin')]);
   const sys = new System(font, font8);
   window.pc1 = sys; // for the curious, and for the tests
