@@ -63,12 +63,15 @@ const TRAIN = [
   '  \\_/      \\O=====O=====O=====O_/      \\_/            ',
 ];
 
+const PROGRAMS = { basic: 'basic', paint: 'paint', typist: 'typist', vcr: 'vcr', adventure: 'adventure', play: 'adventure', teletext: 'teletext', text: 'teletext', programs: 'programs', wall: 'wall' };
+
 const HELP = [
   ['SITE', 'about projects contact forum home open'],
   ['FILES', 'ls cd cat pwd tree'],
   ['TELEVISION', 'tv ch theme vol degauss sounds reboot poweroff'],
   ['MACHINE', 'neofetch top ping date uptime uname whoami history clear'],
   ['TOYS', 'joke fortune flip rand weather magic8 cowsay banner sl echo'],
+  ['PROGRAMS', 'basic paint typist vcr adventure teletext'],
   ['GAMES', 'arcade ' + GAMES.map((g) => g.id).join(' ')],
 ];
 
@@ -247,6 +250,7 @@ export default {
       default:
         if (scene >= 0) { sys.channel = scene + 1; sys._home = 'shell'; sys.tune(+1); }
         else if (game) go(game.id);
+        else if (PROGRAMS[name] && sys.has(PROGRAMS[name])) go(PROGRAMS[name]);
         else if (node(this.fs, resolve(this.cwd, cmd)) !== undefined) P(`${cmd}: Permission denied`);
         else P(`${cmd}: command not found`);
     }

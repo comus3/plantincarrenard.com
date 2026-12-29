@@ -8,7 +8,7 @@ const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = (t) => t * t * (3 - 2 * t);
 
-const SAVER_FROM = ['home', 'about', 'projects', 'contact', 'forum', 'shell', 'arcade', 'wall'];
+const SAVER_FROM = ['home', 'about', 'projects', 'contact', 'forum', 'shell', 'arcade', 'wall', 'programs'];
 const TINTS = { color: null, green: [0.3, 1.0, 0.42], amber: [1.0, 0.72, 0.2], white: [0.92, 0.96, 1.0] };
 
 class System {
@@ -127,26 +127,53 @@ class System {
     tube.addEventListener('wheel', (e) => { if (this.app && this.app.wheel) { this.app.wheel(this, Math.sign(e.deltaY)); e.preventDefault(); } }, { passive: false });
     tube.addEventListener('contextmenu', (e) => e.preventDefault());
 
+    const kbd = $('kbd');
     window.addEventListener('keydown', (e) => {
-      if (e.metaKey || (e.ctrlKey && !'cldu'.includes(e.key.toLowerCase()))) return;
+      // AltGr (Belgian and French layouts: { } @ # ...) is reported as Ctrl+Alt on Windows
+      const altgr = !!(e.getModifierState && e.getModifierState('AltGraph'));
+      const ctrl = e.ctrlKey && !altgr;
+      if (e.metaKey || (ctrl && !'cldu'.includes(e.key.toLowerCase()))) return;
       if (e.target && e.target.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return; // panel buttons
       this._gesture();
-      if (e.key === 'Unidentified' || e.keyCode === 229) return; // soft keyboards: handled by the input element
+      if (e.key === 'Unidentified' || e.key === 'Dead' || e.key === 'Process' || e.keyCode === 229) return; // text arrives through the input element
       if (this.power === 'off') { if (e.key === 'Enter' || e.key === ' ') { this.powerOn(); e.preventDefault(); } return; }
-      if (this._key({ key: e.key, char: e.key.length === 1 && !e.ctrlKey && !e.altKey ? e.key : '', ctrl: e.ctrlKey, alt: e.altKey, shift: e.shiftKey, repeat: e.repeat })) e.preventDefault();
+      const printable = e.key.length === 1 && !ctrl;
+      if (this.app && this.app.keyboard) {
+        // text apps type through the hidden field, so dead keys and input methods compose properly
+        if (document.activeElement !== kbd) kbd.focus({ preventScroll: true });
+        else if (printable) return;
+      }
+      if (this._key({ key: e.key, char: printable ? e.key : '', ctrl, alt: e.altKey && !altgr, shift: e.shiftKey, repeat: e.repeat })) e.preventDefault();
     });
     window.addEventListener('keyup', (e) => { if (this.app && this.app.keyup) this.app.keyup(this, { key: e.key }); });
-    // phones: a hidden input gets the soft keyboard's text
-    const kbd = $('kbd');
+    // The hidden field receives what keyboards compose. It always holds one invisible character,
+    // because an empty field reports no backspace on phone keyboards.
+    const PAD = '\u200b';
+    let comp = [];
+    const pad = () => { kbd.value = PAD; try { kbd.setSelectionRange(1, 1); } catch { /* not focused */ } };
+    const send = (ch) => this._key(ch === '\n' ? { key: 'Enter', char: '' } : { key: ch, char: ch });
+    kbd.addEventListener('focus', pad);
+    kbd.addEventListener('compositionstart', () => { comp = []; });
+    kbd.addEventListener('compositionend', () => { comp = []; pad(); });
     kbd.addEventListener('input', (e) => {
-      if (e.inputType === 'deleteContentBackward') this._key({ key: 'Backspace', char: '' });
-      else if (e.inputType === 'insertLineBreak') this._key({ key: 'Enter', char: '' });
-      else for (const ch of (e.data || kbd.value || '')) this._key(ch === '\n' ? { key: 'Enter', char: '' } : { key: ch, char: ch });
-      kbd.value = '';
+      const type = e.inputType || '';
+      if (type === 'insertCompositionText' || e.isComposing) {
+        // predictive keyboards resend the whole word at each letter: pass on only what changed
+        const now = [...(e.data || '').replace(PAD, '')];
+        let same = 0;
+        while (same < comp.length && same < now.length && comp[same] === now[same]) same++;
+        for (let k = comp.length; k > same; k--) this._key({ key: 'Backspace', char: '' });
+        for (const ch of now.slice(same)) send(ch);
+        comp = now;
+        return;
+      }
+      if (type.startsWith('delete')) this._key({ key: 'Backspace', char: '' });
+      else if (type === 'insertLineBreak' || type === 'insertParagraph') this._key({ key: 'Enter', char: '' });
+      else for (const ch of (e.data || '').replace(PAD, '')) send(ch);
+      pad();
     });
     kbd.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') { this._key({ key: 'Enter', char: '' }); e.preventDefault(); e.stopPropagation(); }
-      else if (e.keyCode !== 229) return; else e.stopPropagation();
+      if (e.keyCode === 229 || e.key === 'Unidentified') e.stopPropagation(); // the input event will tell
     });
 
     $('b-power').addEventListener('click', () => { this._gesture(); this.power === 'off' ? this.powerOn() : this.powerOff(); });
@@ -314,6 +341,7 @@ class System {
     this.run(name, arg);
     return true;
   }
+  has(name) { return !!APPS[name]; }
   back() { if (this.appName !== 'home') this.go('home'); }
   run(name, arg) {
     const app = typeof name === 'object' ? name : APPS[name]; // an app object is accepted too (tests)
@@ -328,7 +356,7 @@ class System {
     this.hots = [];
     this.scr.clear();
     if (app.enter) app.enter(this, arg || {});
-    if (app.keyboard && this.coarse && this.ptr.touch) $('kbd').focus({ preventScroll: true });
+    if (app.keyboard && (!this.coarse || this.ptr.touch)) $('kbd').focus({ preventScroll: true });
     document.title = app.title && name !== 'home' ? `${app.title.toLowerCase()} - plantincarrenard.com` : 'plantincarrenard.com';
   }
 
