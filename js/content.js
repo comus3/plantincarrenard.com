@@ -48,11 +48,3 @@ export const PROJECTS = [
   { name: 'FFT-Filter', lang: 'Python', year: 2023, url: 'https://github.com/comus3/FFT-Filter',
     text: 'Signal filtering with the FFT, on top of libraries I wrote for it.' },
 ];
-
-// The forum of the old site, kept as it was.
-// What is left of the made-up board of the first version of the site. The real messages come from the server.
-export const FORUM = [
-  ['ROOT', '2025-01-10 14:19', 'Hola aventurier! Appuies sur t pour une super surprise.'],
-  ['DaronRespecte', '2025-01-10 14:09', 'Ton site c’est bien mais si j’le montre à ma daronne elle va croire que j’suis devenu hacker.'],
-  ['JusDeClavier', '2025-01-10 14:08', 'Stylé ton site mais wsh pourquoi mon ventilo il fait le bruit d’un avion qui décolle ?'],
-];

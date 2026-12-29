@@ -4,7 +4,7 @@ import { ME } from '../content.js';
 import { SCENES as CHANNELS } from '../scenes/index.js';
 
 const ITEMS = [
-  ['about', 'ABOUT'], ['projects', 'PROJECTS'], ['contact', 'CONTACT'], ['forum', 'FORUM'],
+  ['about', 'ABOUT'], ['projects', 'PROJECTS'], ['contact', 'CONTACT'],
   ['shell', 'TERMINAL'], ['programs', 'PROGRAMS'], ['arcade', 'ARCADE'], ['tv', 'TELEVISION'],
 ];
 // green shimmer for the logo, dark to bright

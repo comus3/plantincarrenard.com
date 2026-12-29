@@ -2,7 +2,6 @@
 import { C, wrap } from '../screen.js';
 import { openURL } from '../ui.js';
 import { ME, PROJECTS } from '../content.js';
-import { board } from '../board.js';
 import { SCENES } from '../scenes/index.js';
 
 export const PW = 40, PH = 24;
@@ -331,7 +330,7 @@ export function buildPages(sys, go) {
 
   // ---- 100 index ----
   const contents = [
-    ['WHO', 101], ['PROJECTS', 102], ['CONTACT', 150], ['MESSAGE BOARD', 200], ['QUIZ', 300], ['RIDDLES', 310],
+    ['WHO', 101], ['PROJECTS', 102], ['CONTACT', 150], ['QUIZ', 300], ['RIDDLES', 310],
     ['TV GUIDE', 400], ['GALLERY', 500], ['CLOCK', 600], ['SUBTITLES', 888], ['COLOPHON', 999],
   ];
   add(100, {
@@ -458,33 +457,6 @@ export function buildPages(sys, go) {
     },
   });
 
-  // ---- 200 message board ----
-  const boards = [[]];
-  let used = 0;
-  const FORUM = board.tuples().slice(0, 40);
-  FORUM.forEach(([user, time, text], i) => {
-    const lines = wrap(clean(font, text), 37);
-    if (used + lines.length + 2 > 17 && boards[boards.length - 1].length) { boards.push([]); used = 0; }
-    boards[boards.length - 1].push({ user: clean(font, user), time, lines, num: FORUM.length - i });
-    used += lines.length + 2;
-  });
-  add(200, {
-    title: 'MESSAGE BOARD',
-    subs: boards.length,
-    secs: 12,
-    links: [['WHO', 101], ['QUIZ', 300], ['TV GUIDE', 400], INDEX],
-    draw(p, st) {
-      banner(p, 'MESSAGES', W, B);
-      let y = 4;
-      for (const m of boards[st.sub]) {
-        p.text(0, y, `${String(m.num).padStart(2, '0')} ${m.user}`, Y);
-        p.text(PW - m.time.length, y, m.time, G);
-        m.lines.forEach((l, j) => p.text(3, y + 1 + j, l, m.num % 2 ? W : Cy));
-        y += m.lines.length + 2;
-      }
-    },
-  });
-
   // ---- 300 quiz ----
   const questions = QUIZ.map(([q, a, ok, why]) => ({ q: wrap(q, 36), a, ok, why: wrap(why, 36) }));
   add(300, {
@@ -492,7 +464,7 @@ export function buildPages(sys, go) {
     subs: questions.length,
     secs: 15,
     reveals: true,
-    links: [['RIDDLES', 310], ['GALLERY', 500], ['MESSAGES', 200], INDEX],
+    links: [['RIDDLES', 310], ['GALLERY', 500], ['WHO', 101], INDEX],
     picks: [0, 1, 2].map((i) => (st) => () => st.pick(i)),
     draw(p, st) {
       const q = questions[st.sub];

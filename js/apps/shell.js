@@ -3,7 +3,6 @@
 import { C, wrap, bigText } from '../screen.js';
 import { chrome, openURL } from '../ui.js';
 import { ME, PROJECTS } from '../content.js';
-import { board } from '../board.js';
 import { SCENES } from '../scenes/index.js';
 import { GAMES } from '../games/index.js';
 import { CUES } from '../audio.js';
@@ -20,7 +19,6 @@ function buildFS() {
       'about.txt': `${ME.name}\n${ME.line}\n${ME.where}\n\n${ME.about.join('\n\n')}`,
       'skills.txt': ME.skills.join('\n'),
       'contact.txt': ME.links.map((l) => `${l.label.padEnd(8)}${l.text}`).join('\n'),
-      'forum.log': board.tuples().map(([u, t, m]) => `[${t}] <${u}> ${m}`).join('\n'),
       projects,
       blog: { 'first_post.txt': '2025-01-13\n\nHi all, this is my blog! I spent the last 3 hours building it, but I don\'t have anything to say yet.\n\nThat\'s all for now! Stay tuned for more nonsense later. :)' },
       'README': 'Type help. Or ls, then cat something.',
@@ -67,7 +65,7 @@ const TRAIN = [
 const PROGRAMS = { basic: 'basic', paint: 'paint', typist: 'typist', vcr: 'vcr', adventure: 'adventure', play: 'adventure', teletext: 'teletext', text: 'teletext', programs: 'programs', wall: 'wall' };
 
 const HELP = [
-  ['SITE', 'about projects contact forum home open'],
+  ['SITE', 'about projects contact home open'],
   ['FILES', 'ls cd cat pwd tree'],
   ['TELEVISION', 'tv ch theme vol degauss sounds intro reboot poweroff'],
   ['MACHINE', 'neofetch top ping date uptime uname whoami history clear'],
@@ -123,7 +121,7 @@ export default {
         P(''); P('Tab completes. Channel names work too: ' + SCENES.map((s) => s.id).join(' '), C.GREEN);
         break;
       case 'man': P(args[0] ? `No manual entry for ${args[0]}. Nobody wrote one.` : 'What manual page do you want?'); break;
-      case 'about': case 'projects': case 'contact': case 'forum': case 'home': case 'arcade': go(name); break;
+      case 'about': case 'projects': case 'contact': case 'home': case 'arcade': go(name); break;
       case 'exit': case 'quit': case 'logout': go('home'); break;
       case 'ls': case 'dir': case 'll': {
         const path = resolve(this.cwd, args.find((a) => !a.startsWith('-')));

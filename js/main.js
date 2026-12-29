@@ -9,7 +9,7 @@ const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = (t) => t * t * (3 - 2 * t);
 
-const SAVER_FROM = ['home', 'about', 'projects', 'contact', 'forum', 'shell', 'arcade', 'wall', 'programs'];
+const SAVER_FROM = ['home', 'about', 'projects', 'contact', 'shell', 'arcade', 'wall', 'programs'];
 const TINTS = { color: null, green: [0.3, 1.0, 0.42], amber: [1.0, 0.72, 0.2], white: [0.92, 0.96, 1.0] };
 
 class System {

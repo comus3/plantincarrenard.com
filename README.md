@@ -8,7 +8,7 @@ through a shader that plays the picture tube. No framework, no build step, plain
 
 ## What is in it
 
-- Home, about, projects, contact, and the forum of the previous version of the site.
+- Home, about, projects, contact.
 - A terminal (`t` from the home screen). `help` lists the commands.
 - Television: the CH buttons leave the computer for animated channels. Most react to the mouse.
 - An arcade with a few games, playable with a keyboard or a finger.
