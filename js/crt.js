@@ -46,7 +46,7 @@ vec2 warp(vec2 uv){
   vec2 asp = uOut / max(uOut.x, uOut.y);
   vec2 p = c * asp;
   float m = min(asp.x, asp.y);
-  c *= (1.0 + uCurv * dot(p, p)) / (1.0 + uCurv * m * m);
+  c *= 1.025 * (1.0 + uCurv * dot(p, p)) / (1.0 + uCurv * m * m); // 1.025: overscan margin, corners stay readable
   return c * 0.5 + 0.5;
 }
 
@@ -122,7 +122,7 @@ void main(){
 
   // glass: faint glow of a lit tube, vignette, edge
   vec2 v = vUv * 2.0 - 1.0;
-  float vig = 1.0 - 0.32 * dot(v, v) * dot(v, v);
+  float vig = 1.0 - 0.2 * dot(v, v) * dot(v, v);
   col = (col + vec3(0.018, 0.022, 0.02) * min(uBright, 1.0)) * vig;
   col *= inside;
   // reflection of the room on the glass
@@ -211,7 +211,7 @@ export class CRT {
     let cx = u * 2 - 1, cy = v * 2 - 1;
     if (this.gl) {
       const w = this.canvas.width, h = this.canvas.height, big = Math.max(w, h), ax = w / big, ay = h / big, m = Math.min(ax, ay);
-      const k = this.u.curv, f = (1 + k * (cx * ax * cx * ax + cy * ay * cy * ay)) / (1 + k * m * m);
+      const k = this.u.curv, f = 1.025 * (1 + k * (cx * ax * cx * ax + cy * ay * cy * ay)) / (1 + k * m * m);
       cx *= f; cy *= f;
     }
     return [cx * 0.5 + 0.5, cy * 0.5 + 0.5];

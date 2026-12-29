@@ -3,9 +3,14 @@ import intro from './intro.js';
 import boot from './boot.js';
 import home from './home.js';
 import tv from './tv.js';
+import about from './about.js';
+import projects from './projects.js';
+import contact from './contact.js';
+import forum from './forum.js';
+import shell from './shell.js';
 import { SCENES } from '../scenes/index.js';
 import { GAMES } from '../games/index.js';
 
 export const CHANNELS = SCENES;
-export const APPS = { intro, boot, home, tv };
+export const APPS = { intro, boot, home, tv, about, projects, contact, forum, shell };
 for (const g of GAMES) APPS[g.id] = g.app;

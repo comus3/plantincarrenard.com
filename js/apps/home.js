@@ -1,7 +1,7 @@
 import { C, bigText, rgb } from '../screen.js';
 import { chrome } from '../ui.js';
 import { ME } from '../content.js';
-import { CHANNELS } from './index.js';
+import { SCENES as CHANNELS } from '../scenes/index.js';
 
 const ITEMS = [
   ['about', 'ABOUT'], ['projects', 'PROJECTS'], ['contact', 'CONTACT'], ['forum', 'FORUM'],

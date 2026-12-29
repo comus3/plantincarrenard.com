@@ -9,17 +9,17 @@ export const CUES = {
   // keyboard
   key1:    { file: 'clack1.wav', vol: 0.55 },
   key2:    { file: 'clack2.wav', vol: 0.55 },
-  key3:    { file: 'clack3.wav', vol: 0.55 },
-  tick:    { file: 'click1.wav', vol: 0.5 },      // arrows, backspace, menu moves
-  enter:   { file: 'click2.wav', vol: 0.7 },
-  enter2:  { file: 'click3.wav', vol: 0.7 },
+  key3:    { file: 'clack3.wav', vol: 0.8 },
+  tick:    { file: 'click1.wav', vol: 1.0 },      // arrows, backspace, menu moves
+  enter:   { file: 'click2.wav', vol: 2.2 },
+  enter2:  { file: 'click3.wav', vol: 1.2 },
   // television
   tvOn:    { file: 'tv_on_switch.mp3', from: 0.2, len: 1.1, vol: 0.9 },
-  thump:   { file: 'tv_on_switch.mp3', from: 1.9, len: 1.1, vol: 0.8 },   // degauss
+  thump:   { file: 'tv_on_switch.mp3', from: 1.9, len: 1.1, vol: 0.5 },   // degauss
   tvOff:   { file: 'tv_on_switch.mp3', from: 5.48, len: 1.9, vol: 0.9 },
-  static:  { file: 'static.wav', vol: 0.45 },
+  static:  { file: 'static.wav', vol: 3.0 },
   // computer
-  boot:    { file: 'computerfan.mp3', from: 0.4, len: 9.5, vol: 3.2, fade: 2.5 },
+  boot:    { file: 'computerfan.mp3', from: 0.4, len: 9.5, vol: 2.5, fade: 2.5 },
   fan:     { file: 'computerfan.mp3', from: 9, len: 9, vol: 2.2, loop: true },
   // not wired to anything yet, here to be auditioned
   tvFull:  { file: 'final_tv.mp3', vol: 1.0 },

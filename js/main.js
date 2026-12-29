@@ -8,6 +8,7 @@ const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = (t) => t * t * (3 - 2 * t);
 
+const SAVER_FROM = ['home', 'about', 'projects', 'contact', 'forum', 'shell', 'arcade'];
 const TINTS = { color: null, green: [0.3, 1.0, 0.42], amber: [1.0, 0.72, 0.2], white: [0.92, 0.96, 1.0] };
 
 class System {
@@ -100,7 +101,7 @@ class System {
       p.touch = e.pointerType === 'touch';
     };
     const tube = $('tube');
-    tube.addEventListener('pointermove', (e) => { locate(e); this._pointer('move'); });
+    tube.addEventListener('pointermove', (e) => { locate(e); if (this.saver && (Math.abs(e.movementX) + Math.abs(e.movementY) > 2)) this._gesture(); this._pointer('move'); });
     tube.addEventListener('pointerdown', (e) => {
       locate(e); this.ptr.down = true; this._gesture();
       try { tube.setPointerCapture(e.pointerId); } catch { /* fine */ }
@@ -149,6 +150,8 @@ class System {
     document.addEventListener('visibilitychange', () => { if (this.audio.ctx) document.hidden ? this.audio.ctx.suspend() : (this.audio.unlocked && this.audio.ctx.resume()); });
   }
   _gesture() {
+    this.lastInput = this.t;
+    if (this.saver) this._wake();
     if (this.audio.unlocked || this._unlocking) return;
     this._unlocking = true;
     this.audio.unlock().then((ok) => {
@@ -158,6 +161,7 @@ class System {
   }
   _key(e) {
     if (this.power !== 'on') return false;
+    if (this.t - (this.swallow ?? -9) < 0.05) return true;
     const app = this.app;
     if (!(app && app.quietKeys)) this.audio.key(e.key === 'Enter' ? 'enter' : e.char ? 'key' : 'tick');
     if (app && app.key && app.key(this, e) !== false) return true;
@@ -166,6 +170,7 @@ class System {
   }
   _pointer(type) {
     if (this.power !== 'on') return;
+    if (type !== 'move' && this.t - (this.swallow ?? -9) < 0.05) return;
     const p = this.ptr;
     if (type === 'down') {
       for (let i = this.hots.length - 1; i >= 0; i--) {
@@ -299,8 +304,9 @@ class System {
   }
   back() { if (this.appName !== 'home') this.go('home'); }
   run(name, arg) {
-    const app = APPS[name];
+    const app = typeof name === 'object' ? name : APPS[name]; // an app object is accepted too (tests)
     if (!app) return;
+    if (typeof name === 'object') name = app.id || 'test';
     if (this.app && this.app.leave) this.app.leave(this);
     this.gen++;
     this.scr.cursor.on = false;
@@ -312,6 +318,18 @@ class System {
     if (app.enter) app.enter(this, arg || {});
     if (app.keyboard && this.coarse && this.ptr.touch) $('kbd').focus({ preventScroll: true });
     document.title = app.title && name !== 'home' ? `${app.title.toLowerCase()} - plantincarrenard.com` : 'plantincarrenard.com';
+  }
+
+  // screensaver: after a while without input the computer shows a television channel
+  _sleep() {
+    if (!CHANNELS.length) return;
+    this.saver = { app: this.appName };
+    this.run('tv', { index: Math.floor(Math.random() * CHANNELS.length), saver: true });
+  }
+  _wake() {
+    const back = this.saver.app;
+    this.saver = null; this.swallow = this.t;
+    if (this.power === 'on' && this.appName === 'tv') this.run(back);
   }
 
   // ---------- frame ----------
@@ -330,6 +348,8 @@ class System {
       if (k >= 1) { this.tweens.splice(i, 1); w.res(); }
     }
     const scr = this.scr;
+    if (this.power === 'on' && this.booted && !this.saver && this.channel === 1 && SAVER_FROM.includes(this.appName)
+      && this.t - (this.lastInput || 0) > 120) this._sleep();
     if (this.power === 'on') {
       this.hots = [];
       if (this.app && this.app.frame) this.app.frame(this, dt);

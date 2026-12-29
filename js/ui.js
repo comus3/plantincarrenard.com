@@ -57,3 +57,67 @@ export function scrollbar(v, x, y, h, pos, total) {
   const size = Math.max(1, Math.round(h * h / total)), at = Math.round((h - size) * pos / (total - h));
   for (let i = 0; i < h; i++) v.put(x, y + i, i >= at && i < at + size ? '█' : '░', C.GREEN, C.BLACK);
 }
+
+// Scrollable text that types itself in. Lines: { t, fg, url } or plain strings.
+export class Pager {
+  constructor(speed = 900) { this.lines = []; this.scroll = 0; this.shown = 0; this.speed = speed; this.total = 0; this.drag = null; this.h = 1; }
+  set(lines, keep = false) {
+    this.lines = lines.map((l) => (typeof l === 'string' ? { t: l } : l));
+    this.total = this.lines.reduce((n, l) => n + [...l.t].length + 1, 0);
+    if (!keep) { this.scroll = 0; this.shown = 0; } else this.shown = Math.min(this.shown, this.total);
+  }
+  get done() { return this.shown >= this.total; }
+  finish() { this.shown = this.total; }
+  move(d) { this.scroll = clampScroll(this.scroll + d, this.lines.length, this.h); }
+  key(e) {
+    if (!this.done && (e.key === ' ' || e.key === 'Enter')) { this.finish(); return true; }
+    if (e.key === 'ArrowDown' || e.key === 'j') this.move(1);
+    else if (e.key === 'ArrowUp' || e.key === 'k') this.move(-1);
+    else if (e.key === 'PageDown' || e.key === ' ') this.move(this.h - 1);
+    else if (e.key === 'PageUp') this.move(-(this.h - 1));
+    else if (e.key === 'Home') this.scroll = 0;
+    else if (e.key === 'End') this.move(1e6);
+    else return false;
+    return true;
+  }
+  wheel(dir) { this.move(dir * 2); }
+  pointer(e) {
+    if (e.type === 'down') this.drag = { y: e.fy, scroll: this.scroll, moved: false };
+    else if (e.type === 'move' && this.drag) {
+      const d = Math.round(this.drag.y - e.fy);
+      if (d) this.drag.moved = true;
+      this.scroll = clampScroll(this.drag.scroll + d, this.lines.length, this.h);
+    } else if (e.type === 'up') this.drag = null;
+  }
+  draw(sys, v, dt) {
+    this.h = v.rows;
+    this.shown = Math.min(this.total, this.shown + this.speed * dt);
+    this.scroll = clampScroll(this.scroll, this.lines.length, this.h);
+    // characters before the first visible line count as already typed
+    let seen = 0;
+    for (let i = 0; i < this.scroll && i < this.lines.length; i++) seen += [...this.lines[i].t].length + 1;
+    if (this.shown < seen) this.shown = seen;
+    const w = v.cols - 1;
+    for (let r = 0; r < this.h; r++) {
+      const l = this.lines[this.scroll + r];
+      if (!l) break;
+      const chars = [...l.t], left = Math.floor(this.shown - seen), n = Math.max(0, Math.min(chars.length, left));
+      seen += chars.length + 1;
+      if (left < 0) break;
+      if (!chars.length) continue;
+      let fg = l.fg ?? C.GREEN;
+      if (l.url) {
+        const lead = l.t.length - l.t.trimStart().length, tw = l.t.trim().length;
+        if (sys.hot(v.ox + lead, v.oy + r, tw, 1, () => openURL(l.url))) fg = C.BWHITE;
+      }
+      v.text(0, r, chars.slice(0, n).join(''), fg);
+      if (n < chars.length) v.put(n, r, '█', C.BGREEN);
+    }
+    scrollbar(v, w, 0, this.h, this.scroll, this.lines.length);
+  }
+}
+
+export function openURL(url) {
+  if (url.startsWith('mailto:')) location.href = url;
+  else window.open(url, '_blank', 'noopener');
+}
