@@ -7,7 +7,6 @@ export const ME = {
   email: 'come.plantin.carrenard@gmail.com',
   links: [
     { label: 'GitHub', text: 'github.com/comus3', url: 'https://github.com/comus3' },
-    { label: 'Twitch', text: 'twitch.tv/comus3', url: 'https://twitch.tv/comus3' },
     { label: 'Mail', text: 'come.plantin.carrenard@gmail.com', url: 'mailto:come.plantin.carrenard@gmail.com' },
   ],
   about: [
