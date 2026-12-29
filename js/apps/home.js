@@ -21,7 +21,7 @@ export default {
   resize() { this.inited = -1; },
   open(sys, i) {
     const [name] = ITEMS[i];
-    if (name === 'tv') sys.tune(+1); else sys.go(name);
+    sys.go(name === 'tv' ? 'wall' : name);
   },
   key(sys, e) {
     const n = ITEMS.length;

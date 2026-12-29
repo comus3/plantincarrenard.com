@@ -8,7 +8,7 @@ const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = (t) => t * t * (3 - 2 * t);
 
-const SAVER_FROM = ['home', 'about', 'projects', 'contact', 'forum', 'shell', 'arcade'];
+const SAVER_FROM = ['home', 'about', 'projects', 'contact', 'forum', 'shell', 'arcade', 'wall'];
 const TINTS = { color: null, green: [0.3, 1.0, 0.42], amber: [1.0, 0.72, 0.2], white: [0.92, 0.96, 1.0] };
 
 class System {
@@ -57,11 +57,18 @@ class System {
 
   // ---------- layout ----------
   _layout() {
-    const W = window.innerWidth, H = window.innerHeight;
-    const tv = $('tv'), tube = $('tube'), panel = $('panel');
+    // the visual viewport is what is left when a phone keyboard is open
+    const vv = window.visualViewport, tv = $('tv'), tube = $('tube'), panel = $('panel');
+    const fullW = vv ? vv.width : window.innerWidth, fullH = vv ? vv.height : window.innerHeight;
+    tv.style.height = fullH + 'px'; tv.style.width = fullW + 'px';
+    tv.style.top = (vv ? vv.offsetTop : 0) + 'px'; tv.style.left = (vv ? vv.offsetLeft : 0) + 'px';
+    const cs = getComputedStyle(tv); // safe-area padding (notch, home bar)
+    const W = fullW - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), H = fullH - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
     const side = W / H > 1.15;
+    const typing = !side && H < 480; // keyboard open: the controls give their room to the screen
+    panel.style.display = typing ? 'none' : '';
     tv.classList.toggle('side', side);
-    const P = side ? clamp(W * 0.075, 64, 104) : clamp(H * 0.085, 50, 66);
+    const P = typing ? 0 : side ? clamp(W * 0.075, 64, 104) : clamp(H * 0.085, 50, 66);
     const pad = Math.max(8, Math.min(W, H) * 0.022), bez = Math.max(8, Math.min(W, H) * 0.02);
     const aw = (side ? W - P : W) - pad * 2 - bez * 2, ah = (side ? H : H - P) - pad * 2 - bez * 2;
     let tw = aw, th = ah;
@@ -78,7 +85,7 @@ class System {
     panel.style[side ? 'height' : 'width'] = '';
     const dpr = Math.min(window.devicePixelRatio || 1, 2, 1700 / tw); // cap the shaded picture, big screens stay fast
     panel.style.zoom = clamp(Math.min(W, H) / 800, 1, 2.2);
-    tv.classList.toggle('short', H < 480);
+    tv.classList.toggle('short', side && H < 480);
     const cv = this.crt.canvas;
     if (this.crt.webgl) { cv.width = Math.round(tw * dpr); cv.height = Math.round(th * dpr); }
     cv.style.width = tw + 'px'; cv.style.height = th + 'px';
@@ -93,6 +100,7 @@ class System {
   // ---------- input ----------
   _bind() {
     window.addEventListener('resize', () => this._layout());
+    if (window.visualViewport) for (const ev of ['resize', 'scroll']) window.visualViewport.addEventListener(ev, () => { this._layout(); window.scrollTo(0, 0); });
     const cv = () => this.crt.canvas;
     const locate = (e) => {
       const r = cv().getBoundingClientRect();
@@ -237,6 +245,7 @@ class System {
     await Promise.race([this.audio.unlock(), new Promise((r) => setTimeout(r, 250))]);
     this.led('on');
     this.power = 'on';
+    this.onAt = this.t;
     this.gen++;
     this.scr.clear(); this.scr.cursor.on = false;
     this.app = null; this.appName = '';
@@ -252,6 +261,7 @@ class System {
     this._switching = false;
     this.channel = 1;
     const warm = sessionStorage.getItem('pc1.booted') === '1';
+    if (document.documentElement.dataset.lost) { this.booted = true; this.run('nosignal'); return; }
     this.run(warm ? 'boot' : 'intro', { warm, then: this._wanted() });
   }
   async powerOff() {
@@ -358,7 +368,7 @@ class System {
       if (this.osd) {
         if (this.t > this.osd.until) this.osd = null;
         else scr.text(scr.cols - [...this.osd.text].length - 2, 1, this.osd.text, C.BGREEN, 0);
-      } else if (!this.audio.unlocked && this.t % 2.4 < 1.7) scr.text(scr.cols - 6, 1, 'MUTE', C.BGREEN, 0);
+      } else if (!this.audio.unlocked && this.channel === 1 && this.t - this.onAt < 45 && this.t % 2.4 < 1.7) scr.text(scr.cols - 6, 1, 'MUTE', C.BGREEN, 0);
       const p = this.ptr;
       if (p.inside && !p.touch && !(this.app && this.app.hideMouse)) scr.invert(p.x, p.y, 1, 1);
     }
